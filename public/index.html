@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LLM Token Master & Architecture Laboratory</title>
+  <meta name="description" content="Interactive visual laboratory for understanding LLM tokens, Byte-Pair Encoding, schema compression, and token cost/latency architectural optimization.">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+
+  <!-- Header / Navigation -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="logo">
+        <i class="fa-solid fa-cube-stacked logo-icon"></i>
+        <div class="logo-text">
+          <span class="brand-title">TokenLab<span class="highlight">.ai</span></span>
+          <span class="brand-subtitle">Interactive LLM Token & Efficiency Studio</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-tab="tab-tokenizer">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Token Visualizer
+        </button>
+        <button class="nav-tab" data-tab="tab-compression">
+          <i class="fa-solid fa-file-contract"></i> Schema Compression
+        </button>
+        <button class="nav-tab" data-tab="tab-calculator">
+          <i class="fa-solid fa-calculator"></i> Cost & Latency ROI
+        </button>
+        <button class="nav-tab" data-tab="tab-learn">
+          <i class="fa-solid fa-graduation-cap"></i> Mastery Checklist & Quiz
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <div class="badge-status">
+          <span class="pulse-dot"></span> BPE Engine Ready
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="main-container">
+
+    <!-- SECTION 1: TOKEN VISUALIZER STUDIO -->
+    <section id="tab-tokenizer" class="tab-content active">
+      <div class="section-hero">
+        <div class="hero-text">
+          <h1><i class="fa-solid fa-microscope text-accent"></i> Live Token Decomposition & Inspection</h1>
+          <p>Type text below to inspect exact token boundaries, Byte-Pair Encoding subwords, token IDs, and character-to-token ratios in real time.</p>
+        </div>
+        <div class="preset-selector">
+          <label><i class="fa-solid fa-bolt"></i> Load Preset:</label>
+          <button class="btn-preset" onclick="loadPreset('english')">English Prose</button>
+          <button class="btn-preset" onclick="loadPreset('code')">JavaScript Code</button>
+          <button class="btn-preset" onclick="loadPreset('json')">JSON Schema</button>
+          <button class="btn-preset" onclick="loadPreset('emoji')">Emojis & UTF-8</button>
+        </div>
+      </div>
+
+      <div class="grid-2col">
+        <!-- Input Column -->
+        <div class="card glass-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-pen-to-square"></i> Input Prompt Text</h3>
+            <span class="char-counter" id="charCount">0 characters</span>
+          </div>
+          <textarea id="promptInput" class="custom-textarea" placeholder="Type or paste any text, prompt, JSON, or code here..."></textarea>
+          
+          <div class="input-controls">
+            <div class="tokenizer-model-select">
+              <label for="tokenizerModel"><i class="fa-solid fa-brain"></i> Model Tokenizer:</label>
+              <select id="tokenizerModel" class="custom-select" onchange="processTokenization()">
+                <option value="gpt4o">GPT-4o / GPT-4o-mini (o200k_base - 200k Vocabulary)</option>
+                <option value="gpt4">GPT-4 / GPT-3.5 (cl100k_base - 100k Vocabulary)</option>
+                <option value="llama3">Llama 3.1 / 3.2 (128k Vocabulary)</option>
+                <option value="qwen25">Qwen 2.5 (151k Vocabulary)</option>
+              </select>
+            </div>
+            <button class="btn-primary" onclick="processTokenization()">
+              <i class="fa-solid fa-play"></i> Tokenize Text
+            </button>
+          </div>
+        </div>
+
+        <!-- Token Summary Stats -->
+        <div class="card glass-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-chart-simple"></i> Token Metrics Breakdown</h3>
+          </div>
+          <div class="metrics-row">
+            <div class="metric-box green-glow">
+              <span class="metric-value" id="metricTokenCount">0</span>
+              <span class="metric-label">Total Tokens</span>
+            </div>
+            <div class="metric-box cyan-glow position-relative" title="Character Density: Average characters packed per token. Higher is better & cheaper!">
+              <span class="metric-value" id="metricCharRatio">0.0</span>
+              <span class="metric-label">Chars / Token <i class="fa-solid fa-circle-question text-muted" style="font-size:0.7rem;" title="Character Density Ratio = Total Characters / Total Tokens. Higher number means text is more efficiently compressed into fewer tokens (cheaper)."></i></span>
+              <span class="density-tag badge-neutral" id="metricDensityBadge">Neutral</span>
+            </div>
+            <div class="metric-box purple-glow">
+              <span class="metric-value" id="metricEstCost">$0.0000</span>
+              <span class="metric-label">Est. Prompt Cost</span>
+            </div>
+          </div>
+
+          <div class="insight-banner" id="tokenInsight">
+            <i class="fa-solid fa-lightbulb text-gold"></i> <span id="insightText">Type text above to get immediate token efficiency insights.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Token Visualization Canvas -->
+      <div class="card glass-card margin-top-lg">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-shapes"></i> Interactive Token Pills (Color-Coded Subwords)</h3>
+          <div class="view-toggle">
+            <button class="btn-toggle active" id="viewPillsBtn" onclick="toggleTokenView('pills')"><i class="fa-solid fa-cubes"></i> Visual Pills</button>
+            <button class="btn-toggle" id="viewTableBtn" onclick="toggleTokenView('table')"><i class="fa-solid fa-list-ul"></i> ID Table</button>
+          </div>
+        </div>
+
+        <!-- Pills Container -->
+        <div id="pillsView" class="tokens-canvas">
+          <p class="placeholder-text">Tokens will render here as color-coded interactive blocks...</p>
+        </div>
+
+        <!-- ID Table View (Hidden by default) -->
+        <div id="tableView" class="table-container hidden">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Subword String</th>
+                <th>Token ID</th>
+                <th>Char Count</th>
+                <th>Type / Notes</th>
+              </tr>
+            </thead>
+            <tbody id="tokenTableBody">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: SCHEMA COMPRESSION PLAYGROUND -->
+    <section id="tab-compression" class="tab-content">
+      <div class="section-hero">
+        <div class="hero-text">
+          <h1><i class="fa-solid fa-file-contract text-accent"></i> Schema & Prompt Compression Playground</h1>
+          <p>Compare uncompressed vs optimized JSON & prompts side-by-side to visualize instant token savings and latency reductions.</p>
+        </div>
+        <div class="preset-selector">
+          <label><i class="fa-solid fa-sliders"></i> Sample Schemas:</label>
+          <button class="btn-preset" onclick="loadCompressionPreset('user')">User Profile</button>
+          <button class="btn-preset" onclick="loadCompressionPreset('ecommerce')">E-Commerce Order</button>
+          <button class="btn-preset" onclick="loadCompressionPreset('rag')">RAG Metadata</button>
+        </div>
+      </div>
+
+      <!-- Side-by-side Editors -->
+      <div class="grid-2col">
+        <!-- Verbose Card -->
+        <div class="card glass-card border-red">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-triangle-exclamation text-danger"></i> Unoptimized Verbose Payload</h3>
+            <span class="badge badge-danger" id="verboseTokenBadge">0 Tokens</span>
+          </div>
+          <textarea id="verboseText" class="custom-textarea code-font" placeholder="Verbose JSON or prompt..."></textarea>
+          <div class="card-footer">
+            <span class="footer-note"><i class="fa-solid fa-info-circle"></i> High whitespace, repetitive keys, long property names.</span>
+          </div>
+        </div>
+
+        <!-- Compact Card -->
+        <div class="card glass-card border-green">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-circle-check text-success"></i> Optimized Compact Payload</h3>
+            <span class="badge badge-success" id="compactTokenBadge">0 Tokens</span>
+          </div>
+          <textarea id="compactText" class="custom-textarea code-font" placeholder="Optimized payload..."></textarea>
+          <div class="card-footer">
+            <span class="footer-note"><i class="fa-solid fa-bolt"></i> Minified JSON, key aliases, compressed structure.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison Banner -->
+      <div class="card glass-card margin-top-lg comparison-banner">
+        <div class="comparison-grid">
+          <div class="comp-stat">
+            <span class="comp-title">Token Difference</span>
+            <span class="comp-value text-gold" id="tokenDiffVal">-0 Tokens</span>
+          </div>
+          <div class="comp-stat">
+            <span class="comp-title">Token Reduction</span>
+            <span class="comp-value text-green" id="tokenSavingsPercent">0% Savings</span>
+          </div>
+          <div class="comp-stat">
+            <span class="comp-title">Est. Latency Saved</span>
+            <span class="comp-value text-cyan" id="latencySavedVal">~0 ms</span>
+          </div>
+          <div class="comp-stat">
+            <span class="comp-title">1M Request Savings</span>
+            <span class="comp-value text-purple" id="financialSavingsVal">$0.00</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: COST & LATENCY ROI CALCULATOR -->
+    <section id="tab-calculator" class="tab-content">
+      <div class="section-hero">
+        <div class="hero-text">
+          <h1><i class="fa-solid fa-calculator text-accent"></i> Cost, Latency & Prompt Caching ROI Calculator</h1>
+          <p>Model the scale, financial expenditure, and response latency of your AI architecture before writing code.</p>
+        </div>
+      </div>
+
+      <div class="grid-2col">
+        <!-- Controls Column -->
+        <div class="card glass-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-sliders"></i> Architecture Parameters</h3>
+          </div>
+
+          <!-- Target Model -->
+          <div class="form-group">
+            <label><i class="fa-solid fa-microchip"></i> Target Model Provider:</label>
+            <select id="calcModel" class="custom-select" onchange="recalculateROI()">
+              <option value="gpt4o">OpenAI GPT-4o ($2.50 / $10.00 per 1M tokens)</option>
+              <option value="gpt4omini">OpenAI GPT-4o-mini ($0.15 / $0.60 per 1M tokens)</option>
+              <option value="claude35">Anthropic Claude 3.5 Sonnet ($3.00 / $15.00 per 1M tokens)</option>
+              <option value="gemini15">Google Gemini 1.5 Pro ($1.25 / $5.00 per 1M tokens)</option>
+              <option value="llama370b">Meta Llama 3.1 70B ($0.90 / $0.90 per 1M tokens)</option>
+            </select>
+          </div>
+
+          <!-- Slider 1: Request Volume -->
+          <div class="form-group margin-top-md">
+            <div class="slider-header">
+              <label><i class="fa-solid fa-users-gear"></i> Daily Request Volume:</label>
+              <span class="slider-value" id="valDailyReqs">100,000 reqs/day</span>
+            </div>
+            <input type="range" id="sliderDailyReqs" min="1000" max="5000000" step="5000" value="100000" oninput="recalculateROI()">
+          </div>
+
+          <!-- Slider 2: Input Tokens -->
+          <div class="form-group margin-top-md">
+            <div class="slider-header">
+              <label><i class="fa-solid fa-arrow-right-to-bracket"></i> Input Tokens per Request (Prompt + Context):</label>
+              <span class="slider-value" id="valInputTokens">2,500 tokens</span>
+            </div>
+            <input type="range" id="sliderInputTokens" min="100" max="32000" step="100" value="2500" oninput="recalculateROI()">
+          </div>
+
+          <!-- Slider 3: Output Tokens -->
+          <div class="form-group margin-top-md">
+            <div class="slider-header">
+              <label><i class="fa-solid fa-arrow-right-from-bracket"></i> Output Tokens per Request (Completion):</label>
+              <span class="slider-value" id="valOutputTokens">400 tokens</span>
+            </div>
+            <input type="range" id="sliderOutputTokens" min="10" max="4000" step="10" value="400" oninput="recalculateROI()">
+          </div>
+
+          <!-- Optimization Toggles -->
+          <div class="form-group margin-top-md toggles-group">
+            <label class="checkbox-container">
+              <input type="checkbox" id="togglePromptCaching" onchange="recalculateROI()" checked>
+              <span class="checkmark"></span>
+              <span><i class="fa-solid fa-bolt text-gold"></i> Enable Prompt Caching (50% Cost Discount on System Context)</span>
+            </label>
+            <label class="checkbox-container margin-top-sm">
+              <input type="checkbox" id="togglePromptPruning" onchange="recalculateROI()" checked>
+              <span class="checkmark"></span>
+              <span><i class="fa-solid fa-scissors text-green"></i> Enable Prompt Pruning & Schema Compression (-60% Input Tokens)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- ROI Dashboard Column -->
+        <div class="card glass-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-chart-pie"></i> Projected Costs & Latency Impact</h3>
+          </div>
+
+          <div class="roi-summary-box">
+            <div class="roi-item">
+              <span class="roi-label">Current Monthly Spend (Baseline)</span>
+              <span class="roi-amount text-danger" id="roiBaselineCost">$0.00</span>
+            </div>
+            <div class="roi-item border-top-dark">
+              <span class="roi-label">Optimized Monthly Spend</span>
+              <span class="roi-amount text-success" id="roiOptimizedCost">$0.00</span>
+            </div>
+            <div class="roi-item highlight-box margin-top-md">
+              <span class="roi-label">Estimated Annual Cost Savings</span>
+              <span class="roi-amount-lg text-gold" id="roiAnnualSavings">$0.00</span>
+            </div>
+          </div>
+
+          <!-- Latency Gauge -->
+          <div class="latency-box margin-top-md">
+            <h4><i class="fa-solid fa-gauge-high"></i> Latency Breakdown</h4>
+            <div class="latency-metrics">
+              <div class="lat-item">
+                <span class="lat-val" id="latTTFT">~80 ms</span>
+                <span class="lat-lbl">Time to First Token (TTFT)</span>
+              </div>
+              <div class="lat-item">
+                <span class="lat-val" id="latGenTime">~1.2 s</span>
+                <span class="lat-lbl">Completion Gen Time</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: MASTERY CHECKLIST & QUIZ -->
+    <section id="tab-learn" class="tab-content">
+      <div class="section-hero">
+        <div class="hero-text">
+          <h1><i class="fa-solid fa-graduation-cap text-accent"></i> Token Efficiency Audit & Quiz</h1>
+          <p>Verify your understanding of token mechanics, BPE encoding, and architectural design patterns.</p>
+        </div>
+      </div>
+
+      <div class="grid-2col">
+        <!-- Interactive Audit Checklist -->
+        <div class="card glass-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-clipboard-check"></i> 5-Point Token Efficiency Audit</h3>
+          </div>
+          <ul class="audit-list">
+            <li>
+              <label class="audit-item">
+                <input type="checkbox" class="audit-cb">
+                <div class="audit-content">
+                  <strong>1. System Prompt Minification</strong>
+                  <p>Removed conversational fluff, using concise bullet points and direct instruction formats.</p>
+                </div>
+              </label>
+            </li>
+            <li>
+              <label class="audit-item">
+                <input type="checkbox" class="audit-cb">
+                <div class="audit-content">
+                  <strong>2. JSON Schema Key Compression</strong>
+                  <p>Aliased long keys (`user_account_identifier` → `uid`) in API payloads and tool definitions.</p>
+                </div>
+              </label>
+            </li>
+            <li>
+              <label class="audit-item">
+                <input type="checkbox" class="audit-cb">
+                <div class="audit-content">
+                  <strong>3. Output Token Capping (`max_tokens`)</strong>
+                  <p>Explicitly restricted completion lengths to avoid endless autoregressive token generation.</p>
+                </div>
+              </label>
+            </li>
+            <li>
+              <label class="audit-item">
+                <input type="checkbox" class="audit-cb">
+                <div class="audit-content">
+                  <strong>4. Semantic RAG Context Pruning</strong>
+                  <p>Chunked documents to 300-500 tokens and retrieved only top-3 relevant passages per query.</p>
+                </div>
+              </label>
+            </li>
+            <li>
+              <label class="audit-item">
+                <input type="checkbox" class="audit-cb">
+                <div class="audit-content">
+                  <strong>5. Prompt Caching Enabled</strong>
+                  <p>Positioned static system instructions and documentation at the start of prompts for 50-90% caching discounts.</p>
+                </div>
+              </label>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Interactive Quiz Container -->
+        <div class="card glass-card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-brain"></i> Interactive Knowledge Check</h3>
+            <span class="badge badge-accent" id="quizScore">Score: 0 / 3</span>
+          </div>
+
+          <div id="quizContainer">
+            <!-- Question 1 -->
+            <div class="quiz-card active" data-q="1">
+              <h4>Q1: Why is generating output tokens more expensive and slower than input tokens?</h4>
+              <div class="quiz-options">
+                <button class="quiz-opt" onclick="checkQuizAnswer(1, 'A', false)">A) Input tokens require human review before processing.</button>
+                <button class="quiz-opt" onclick="checkQuizAnswer(1, 'B', true)">B) Output tokens are generated autoregressively one-by-one, whereas input tokens are processed in parallel.</button>
+                <button class="quiz-opt" onclick="checkQuizAnswer(1, 'C', false)">C) Output tokens take up more GPU memory than input tokens.</button>
+              </div>
+              <div class="quiz-explanation hidden" id="explain-1">
+                <i class="fa-solid fa-circle-info"></i> <strong>Correct!</strong> Input tokens undergo parallel prefill matrix multiplication, while completion tokens must be sampled sequentially one token at a time.
+              </div>
+            </div>
+
+            <!-- Question 2 -->
+            <div class="quiz-card margin-top-md" data-q="2">
+              <h4>Q2: What happens when text contains complex emojis (e.g., 🚀) or special multi-byte characters?</h4>
+              <div class="quiz-options">
+                <button class="quiz-opt" onclick="checkQuizAnswer(2, 'A', false)">A) They are always converted to 1 single token.</button>
+                <button class="quiz-opt" onclick="checkQuizAnswer(2, 'B', true)">B) They get decomposed into multiple subword/byte tokens (often 2 to 4 tokens per character).</button>
+                <button class="quiz-opt" onclick="checkQuizAnswer(2, 'C', false)">C) They are ignored by tokenizers.</button>
+              </div>
+              <div class="quiz-explanation hidden" id="explain-2">
+                <i class="fa-solid fa-circle-info"></i> <strong>Correct!</strong> Byte-Pair Encoding splits multi-byte UTF-8 sequences into byte tokens if they aren't explicitly in the vocabulary table.
+              </div>
+            </div>
+
+            <!-- Question 3 -->
+            <div class="quiz-card margin-top-md" data-q="3">
+              <h4>Q3: Which architectural technique yields up to 90% cost reduction on large static prompts (>1,024 tokens)?</h4>
+              <div class="quiz-options">
+                <button class="quiz-opt" onclick="checkQuizAnswer(3, 'A', false)">A) Temperature reduction</button>
+                <button class="quiz-opt" onclick="checkQuizAnswer(3, 'B', true)">B) Prompt Caching (Context Caching)</button>
+                <button class="quiz-opt" onclick="checkQuizAnswer(3, 'C', false)">C) Using top_p sampling</button>
+              </div>
+              <div class="quiz-explanation hidden" id="explain-3">
+                <i class="fa-solid fa-circle-info"></i> <strong>Correct!</strong> Prompt Caching reuses pre-calculated KV weights for static prompts, cutting prefill compute drastically!
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-container">
+      <p>Built with Technical Meta-Learning (TML) Framework | Token Lab for AI Engineers & Architects</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
